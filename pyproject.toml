@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "street2ride"
+dynamic = ["version"]
+description = "Turn open street photos into smooth ride videos for any route"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=2.0,<3",
+  "opencv-python-headless>=4.11,<5",
+  "requests>=2.32,<3",
+]
+
+[project.urls]
+Source = "https://github.com/stdll00/Street2Ride"
+
+[project.scripts]
+street2ride = "street2ride.cli:main"
+
+[tool.setuptools]
+packages = ["street2ride"]
+
+[tool.setuptools.package-data]
+street2ride = ["player.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "street2ride.__version__" }

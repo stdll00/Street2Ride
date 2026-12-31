@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street2Ride</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#0b1824;color:#edf7ff;font:16px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#movie{position:relative;flex:1;min-height:0;background:#06101a}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+video.on{opacity:1}
+#note{position:absolute;inset:0;display:grid;place-items:center;padding:1em;text-align:center}
+#credit{position:absolute;left:0;bottom:0;padding:.3em .7em;background:#081420d9;font-size:12px}
+a{color:#77eed0}
+footer{display:flex;flex-wrap:wrap;gap:.5em 1.2em;align-items:center;padding:.7em 1em;background:#102837}
+label{display:flex;gap:.6em;align-items:center;flex:1 1 15em}
+input{flex:1;min-width:0;accent-color:#68efc6}
+output{min-width:5.2em;text-align:right}
+button{min-height:40px;min-width:5.5em;border:0;border-radius:8px;background:#68efc6;color:#09252d;font:600 15px system-ui}
+</style>
+</head>
+<body>
+<div id="movie"><video muted playsinline></video><video muted playsinline></video><div id="note"></div><div id="credit" hidden></div></div>
+<footer>
+  <button id="play"></button>
+  <label><span id="speedName"></span><input id="speed" type="range" min="0" max="43" value="20"><output id="kmh"></output></label>
+  <label><span id="placeName"></span><input id="place" type="range" min="0" value="0"><output id="km"></output></label>
+</footer>
+<script>
+'use strict';
+// Speed follows the rider in the same second. Position errors are worked off by
+// a change of at most five percent, too small to hide a change of pace.
+function playbackRate(kmh,mps,drift){
+  const correction=Math.max(-.05,Math.min(.05,drift*.2));
+  return Math.max(.1,Math.min(4,kmh/3.6/mps*(1+correction)));
+}
+function videoMetres(track,at){
+  const i=Math.max(1,track.findIndex(p=>p[0]>=at)), [a,x]=track[i-1], [b,y]=track[i];
+  return x+(y-x)*Math.max(0,Math.min(1,(at-a)/(b-a)));
+}
+const starts=clip=>clip.track[0][0], ends=clip=>clip.track[clip.track.length-1][0];
+// The clip at a place on the route, and the one that follows it.
+function around(clips,at){
+  const here=clips.find(c=>at>=starts(c) && at<ends(c));
+  return {here,next:clips.find(c=>c!==here && starts(c)>=(here?ends(here)-.01:at))};
+}
+</script>
+<script>
+'use strict';
+const ja=/^ja\b/.test(new URLSearchParams(location.search).get('lang')||navigator.language);
+document.documentElement.lang=ja?'ja':'en';
+const text=ja?{play:'再生',stop:'停止',speed:'速さ',place:'位置',loading:'読み込み中',end:'終点です',none:'映像がありません',failed:'映像を再生できません',photos:'写真'}
+  :{play:'Play',stop:'Pause',speed:'Speed',place:'Place',loading:'Loading',end:'End of the ride',none:'No videos yet',failed:'This video cannot be played',photos:'photos'};
+const el=id=>document.getElementById(id);
+el('speedName').textContent=text.speed;el('placeName').textContent=text.place;
+const slots=[...document.querySelectorAll('video')].map(video=>({video,clip:null,url:null}));
+let clips=[],active=null,at=0,kmh=20,riding=false,outside=false,last=0,note='';
+function say(value){if(value!==note)el('note').textContent=note=value}
+async function load(slot,clip){
+  if(slot.clip===clip)return;
+  slot.clip=clip;
+  slot.video.removeAttribute('src');slot.video.load();
+  if(slot.url)URL.revokeObjectURL(slot.url);
+  slot.url=null;
+  try{
+    // A blob gives random access, so any plain file server will do.
+    const response=await fetch(clip.key+'.mp4');
+    if(!response.ok)throw Error(response.status);
+    const url=URL.createObjectURL(await response.blob());
+    if(slot.clip!==clip)return URL.revokeObjectURL(url);
+    slot.video.src=slot.url=url;
+  }catch{if(slot.clip===clip)clip.failed=true}
+}
+function show(slot){
+  active=slot;
+  for(const s of slots){s.video.classList.toggle('on',s===slot);if(s!==slot)s.video.pause()}
+  el('credit').hidden=!slot;
+  if(!slot)return;
+  const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noreferrer';return a};
+  const {author,license,track}=slot.clip;
+  el('credit').replaceChildren('Mapillary © ',link(author,'https://www.mapillary.com/app/user/'+encodeURIComponent(author)),
+    ' · ',link(license,'https://creativecommons.org/licenses/by-sa/4.0/'),' · ',
+    link(track.length+' '+text.photos,'https://www.mapillary.com/app/?pKey='+track[0][2]),' · Street2Ride');
+}
+function frame(now){
+  const passed=Math.min(.5,(now-last)/1000);last=now;
+  if(riding)at+=kmh/3.6*passed;
+  let {here,next}=around(clips,at);
+  if(!here && next && !outside){at=starts(next);({here,next}=around(clips,at))}
+  const slot=here && (slots.find(s=>s.clip===here)||slots.find(s=>s!==active)||slots[0]);
+  if(slot)load(slot,here);
+  if(next){const free=slots.find(s=>s!==slot && s!==active)||slots.find(s=>s!==slot);if(!slot||slot===active)load(free,next)}
+  const ready=slot && slot.video.readyState>1;
+  if(slot && !ready && riding && !outside)at-=kmh/3.6*passed;     // Wait for the video.
+  if(ready){
+    const {video}=slot, target=videoMetres(here.track,at)/here.mps, entering=active!==slot;
+    let drift=target-video.currentTime;
+    if(entering||Math.abs(drift)>1||(!moving() && Math.abs(drift)>.04 && !video.seeking)){video.currentTime=target;drift=0}
+    if(entering)show(slot);
+    if(moving()){
+      const rate=playbackRate(kmh,here.mps,drift);
+      if(Math.abs(rate-video.playbackRate)>.01)video.playbackRate=rate;
+      if(video.paused && !video.ended)video.play().catch(()=>{});
+    }else video.pause();
+  }else if(!here)show(null);
+  say(ready||(slot && slot===active && !here.failed)?'':here?here.failed?text.failed:text.loading:!clips.length?text.none:next?`${Math.round(starts(next)-at)} m`:text.end);
+  if(!here && !next && riding && !outside)riding=false;
+  el('play').textContent=riding?text.stop:text.play;
+  el('kmh').textContent=kmh.toFixed(0)+' km/h';
+  el('km').textContent=(at/1000).toFixed(2)+' km';
+  if(document.activeElement!==el('place'))el('place').value=at;
+}
+const moving=()=>riding && kmh>0;
+el('play').onclick=()=>{riding=!riding;if(riding && clips.length && at>=ends(clips[clips.length-1]))at=starts(clips[0])};
+el('speed').oninput=e=>{kmh=Number(e.target.value)};
+el('place').oninput=e=>{at=Number(e.target.value)};
+el('place').onchange=e=>e.target.blur();
+// For bike and treadmill apps: call this with every reading. Gaps are then ridden, not skipped.
+window.street2ride={update({metres,kmh:speed}){outside=riding=true;at=metres;kmh=speed}};
+fetch('clips.json').then(r=>r.json()).then(index=>{
+  clips=index.clips;
+  if(clips.length){at=starts(clips[0]);el('place').min=Math.floor(at);el('place').max=Math.ceil(ends(clips[clips.length-1]))}
+}).catch(()=>{}).finally(()=>setInterval(()=>frame(performance.now()),50));
+</script>
+</body>
+</html>
