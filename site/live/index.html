@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawn in your browser: Street2Ride</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1320px;padding:16px 20px 32px;background:#0b1824;color:#edf7ff;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:#77eed0}
+h1{font-size:26px;margin:10px 0 4px}
+p{margin:4px 0 16px;color:#b9d2df;max-width:48em}
+#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+figure{margin:0}
+figcaption{padding:6px 0;font-weight:600}
+figcaption output{font-weight:400;color:#8fb0c1}
+canvas,video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#102837}
+#controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:16px 0}
+label{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+input{flex:1;min-width:0;accent-color:#68efc6}
+button{min-height:42px;min-width:92px;border:0;border-radius:8px;background:#68efc6;color:#09252d;font:600 15px system-ui}
+small{color:#8fb0c1}
+html[lang=en] [data-l=ja],html[lang=ja] [data-l=en]{display:none}
+</style>
+</head>
+<body>
+<a href="../">Street2Ride</a>
+<h1><span data-l="en">Drawn in your browser</span><span data-l="ja">ブラウザがその場で描く走行</span></h1>
+<p><span data-l="en">An experiment on Sixth Avenue. The left ride is drawn live from photos and motion data. The right one is the finished video. Slow down to see the difference.</span><span data-l="ja">6番街での実験です。左は写真と動きのデータからその場で描いたもの、右は完成済みの動画です。ゆっくり走ると違いが分かります。</span></p>
+<div id="views">
+  <figure><canvas id="live"></canvas><figcaption><span data-l="en">Drawn live</span><span data-l="ja">その場で描画</span> <output id="fps"></output></figcaption></figure>
+  <figure><video id="film" src="ride.mp4" muted playsinline preload="auto"></video><figcaption><span data-l="en">Video</span><span data-l="ja">動画</span> <output id="videoFps"></output></figcaption></figure>
+</div>
+<div id="controls">
+  <button id="play"></button>
+  <label><span data-l="en">Speed</span><span data-l="ja">速さ</span><input id="speed" type="range" min="1" max="43" value="8"><output id="kmh"></output></label>
+</div>
+<small id="credit"></small>
+<script type="module">
+import {loadScene} from '../scene.mjs';
+const el=id=>document.getElementById(id);
+const ja=/^ja\b/.test(new URLSearchParams(location.search).get('lang')||navigator.language);
+document.documentElement.lang=ja?'ja':'en';
+let playing=false,frame=0,last=0,drawn=0,since=0;
+const kmh=()=>Number(el('speed').value), rate=()=>kmh()/14.4;
+function label(){
+  el('play').textContent=playing?(ja?'停止':'Pause'):(ja?'再生':'Play');
+  el('kmh').textContent=kmh()+' km/h';
+  el('videoFps').textContent=Math.round(30*rate())+(ja?' コマ/秒':' frames/s');
+}
+el('speed').oninput=()=>{label();el('film').playbackRate=Math.max(.0625,rate())};
+label();
+try{
+  // A busy or sleeping device can take the graphics context away, even while loading.
+  const canvas=el('live');
+  let live=null, losses=0, loading=null;
+  const load=async()=>{
+    for(let attempt=0;;attempt++){
+      const before=losses;
+      try{return await loadScene(canvas,'./')}
+      catch(error){
+        await new Promise(done=>setTimeout(done,300));
+        const gone=canvas.getContext('webgl2')?.isContextLost();
+        if(attempt===3||losses===before&&!gone)throw error;
+        if(gone)await new Promise(done=>canvas.addEventListener('webglcontextrestored',done,{once:true}));
+      }
+    }
+  };
+  const start=()=>loading??=load().then(l=>{live=l;l.draw(frame)}).finally(()=>{loading=null});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();losses++;live=null});
+  canvas.addEventListener('webglcontextrestored',()=>start().catch(console.error));
+  await start();
+  const scene=await (await fetch('scene.json')).json();
+  const end=scene.frames-1, film=el('film');
+  const link=(t,u)=>Object.assign(document.createElement('a'),{textContent:t,href:u});
+  el('credit').append('Mapillary © ',link(scene.author,'https://www.mapillary.com/app/user/'+encodeURIComponent(scene.author)),
+    ' · ',link(scene.license,'https://creativecommons.org/licenses/by-sa/4.0/'),ja?' · Street2Rideで加工':' · changed by Street2Ride');
+  const step=now=>{
+    if(!playing)return;
+    frame+=(now-last)/1000*30*rate();last=now;drawn++;
+    if(now-since>1000){el('fps').textContent=Math.round(drawn*1000/(now-since))+(ja?' コマ/秒':' frames/s');drawn=0;since=now}
+    if(frame>=end){frame=0;film.currentTime=0;film.play().catch(()=>{})}
+    live?.draw(frame);
+    if(!film.seeking&&Math.abs(film.currentTime-frame/30)>.15*Math.max(1,rate()))film.currentTime=frame/30;
+    requestAnimationFrame(step);
+  };
+  el('play').onclick=()=>{
+    playing=!playing;label();
+    if(playing){last=since=performance.now();drawn=0;film.playbackRate=Math.max(.0625,rate());film.play().catch(()=>{});requestAnimationFrame(step)}
+    else film.pause();
+  };
+}catch(error){
+  el('fps').textContent=ja?'この端末では描画できません':'This device cannot draw it';
+  console.error(error);
+}
+</script>
+</body>
+</html>

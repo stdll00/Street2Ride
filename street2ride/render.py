@@ -71,10 +71,8 @@ def residual(a, b):
     return cv.GaussianBlur((ab-ba)*.5/(1+disagreement/12), (0, 0), 3., sigmaY=4.)
 
 
-def blend_texture(left, right, weight):
-    """Keep local texture strength steady through a full-interval dissolve."""
-    mixed = cv.blendLinear(left, right, 1-weight, weight)
-
+def texture_gain(left, right, weight):
+    """How much a dissolve weakens local texture, and that texture."""
     def texture(image):
         y = cv.cvtColor(image, cv.COLOR_BGR2GRAY).astype(np.float32)
         return y-cv.GaussianBlur(y, (0, 0), 2.45)
@@ -90,15 +88,22 @@ def blend_texture(left, right, weight):
     gain = cv.GaussianBlur(np.clip(target/observed-1, 0, .36), (0, 0), 4.)
     # Protect highlight edges and the boundary of the usable image. A common
     # correction across BGR preserves chroma except at saturation.
-    gain = np.minimum(gain, 2*weight*(1-weight))
-    delta = np.clip(gain*c, -18, 18)
+    return np.minimum(gain, 2*weight*(1-weight)), c
+
+
+def blend_texture(left, right, weight):
+    """Keep local texture strength steady through a full-interval dissolve."""
+    mixed = cv.blendLinear(left, right, 1-weight, weight)
+    gain, texture = texture_gain(left, right, weight)
+    delta = np.clip(gain*texture, -18, 18)
     return cv.add(mixed, cv.merge((delta, delta, delta)), dtype=cv.CV_8U)
 
 
 @dataclass
 class Segment:
     """Velocity at each endpoint is measured in source pixels per output frame."""
-    draw: Callable
+    layers: Callable        # Both photos at one moment, and the weight of the second.
+    flow: np.ndarray        # Photo pixels the flat street model misses over the whole gap.
     start: np.ndarray
     end: np.ndarray
     count: int
@@ -113,7 +118,10 @@ class Segment:
         following.incoming = -difference*following.count
 
     def __call__(self, t):
-        return self.draw(t, self.incoming, self.outgoing)
+        left, right, mix = self.layers(t, self.incoming, self.outgoing)
+        if t == 1:
+            return right
+        return blend_texture(left, right, mix) if mix.any() else left
 
 
 def render_pair(first, last, i, distance, centre, shifts, bottom, count):
@@ -152,12 +160,10 @@ def render_pair(first, last, i, distance, centre, shifts, bottom, count):
     def full(grid):
         return cv.resize(grid, (w, h), interpolation=cv.INTER_LINEAR)
 
-    def draw(t, incoming=None, outgoing=None):
+    def layers(t, incoming=None, outgoing=None):
         grid = reference(t)
         a = aligned(i, t, grid, incoming)
         b = aligned(i+1, t-1, grid, outgoing)
-        if t == 1:
-            return remap(last, full(b))
         # Near the edges wait for coverage from the approaching camera before
         # blending it in. Decay the feather to zero before the next photo.
         margin = np.minimum(np.minimum(b[:, :, 0], w-1-b[:, :, 0]),
@@ -166,14 +172,12 @@ def render_pair(first, last, i, distance, centre, shifts, bottom, count):
         feather = h*.09*max(.01, min(1, (1-t)*3))
         # Uniform mixing spreads the change in texture over the full distance.
         mix = t*smooth(margin/feather)
-        if not mix.any():
-            return remap(first, full(a))
-        return blend_texture(remap(first, full(a)), remap(last, full(b)), full(mix))
+        return remap(first, full(a)), remap(last, full(b)), full(mix)
 
     step = 1/count
     start = aligned(i, step, reference(step), None)-coords(i, 0)
     end = coords(i+1, 0)-aligned(i+1, -step, reference(1-step), None)
-    return Segment(draw, start, end, count)
+    return Segment(layers, flow, start, end, count)
 
 
 def sequence_frames(ticks, prepare):
@@ -189,8 +193,8 @@ def sequence_frames(ticks, prepare):
     yield draw(1.)
 
 
-def project(clip, photos, movie):
-    """Write the unstabilised ride and return the metres at each photo."""
+def segments(clip, photos):
+    """The balanced photos, the camera, the frame at each photo and the gaps between them."""
     distances = validate(clip)
     bottom = clip.get('bottom', 324)
     if not 160 <= bottom <= 324:
@@ -205,12 +209,18 @@ def project(clip, photos, movie):
         return render_pair(images[i], images[i+1], i, distances[i+1]-distances[i],
                            centre, shifts, bottom, ticks[i+1]-ticks[i])
 
+    return images, (centre, shifts, bottom), ticks, prepare
+
+
+def project(clip, photos, movie):
+    """Write the unstabilised ride and return the metres at each photo."""
+    images, _, ticks, prepare = segments(clip, photos)
     with steady.encoder(movie, WIDTH, HEIGHT, '-preset', 'fast', '-crf', '16', '-g', '15') as write:
         for index, frame in enumerate(sequence_frames(ticks, prepare)):
             write(frame)
             if index in ticks[1:]:
                 print(ticks.index(index), '/', len(images)-1, flush=True)
-    return distances
+    return validate(clip)
 
 
 def build(clip, photos, out, crf=25):

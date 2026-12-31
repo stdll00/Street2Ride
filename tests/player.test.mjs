@@ -30,3 +30,7 @@ test('the page parses and names both languages',()=>{
   assert.match(scripts[1],/再生.*停止/);
   assert.match(scripts[1],/Play.*Pause/);
 });
+test('the browser renderer loads as a module',async()=>{
+  const {loadScene}=await import('../site/scene.mjs');
+  await assert.rejects(loadScene({getContext:()=>null},''),/WebGL 2/);
+});

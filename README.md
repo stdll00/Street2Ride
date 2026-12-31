@@ -62,6 +62,10 @@ street2ride.update({metres: 1234.5, kmh: 21.3})
 
 Or read `clips.json` yourself. Each clip has a `track` of `[metres along the route, metres in the video, photo id]`. The videos run at 4 metres per second, so the playback rate is `kmh / 14.4`. Neighbouring clips share one photo and join without a jump.
 
+## Experiment: drawing in the browser
+
+`python -m street2ride.scene clip.json photos/ out/` exports one clip as photos and motion data instead of video. [`site/scene.mjs`](site/scene.mjs) then draws it with WebGL 2, so a slow ride has as many frames as a fast one. [Compare both](https://stdll00.github.io/Street2Ride/live/). The format may still change.
+
 ## Development
 
 ```sh

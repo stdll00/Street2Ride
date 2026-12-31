@@ -137,12 +137,17 @@ def encoder(path, width, height, *options):
         raise RuntimeError('Video encoding failed')
 
 
-def stabilize(source, dest, count):
+def plan(source, count):
+    """A transform on the 320 x 180 grid, and brightness and sharpness, for every frame."""
     levels = []
     velocities = analyse(source, levels)
     if len(levels) != count:
         raise ValueError('Incorrect timeline')
-    transforms, adjustments = matrices(corrections(velocities)), gains(levels)
+    return matrices(corrections(velocities)), gains(levels)
+
+
+def stabilize(source, dest, count):
+    transforms, adjustments = plan(source, count)
     stream = frames(source)
     first = next(stream)
     h, w = first.shape[:2]

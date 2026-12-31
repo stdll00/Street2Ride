@@ -54,6 +54,13 @@ jobs:
           street2ride export "$ROUTE" work
           first=$(python -c "import json; c=json.load(open('work/ride/clips.json'))['clips']; print(max(c, key=lambda c: c['track'][-1][0]-c['track'][0][0])['key'])")
           ffmpeg -v error -i "work/ride/$first.mp4" -frames:v 1 work/ride/poster.jpg
+      - name: Export the longest clip for drawing in the browser
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.city == 'newyork'
+        run: |
+          key=$(python -c "import json; c=json.load(open('work/ride/clips.json'))['clips']; print(max(c, key=lambda c: c['track'][-1][0]-c['track'][0][0])['key'])")
+          KEY=$key python -c "import json, os; from street2ride.select import key_of; print(json.dumps(next(c for c in json.load(open('work/survey.json')) if key_of(c) == os.environ['KEY'])))" > clip.json
+          python -m street2ride.scene clip.json work/photos work/ride/live
+          cp "work/ride/$key.mp4" work/ride/live/ride.mp4
       # The player may be newer than the cached videos.
       - run: cp street2ride/player.html work/ride/index.html
       - uses: actions/upload-artifact@v7
@@ -82,9 +89,10 @@ jobs:
           pattern: ride-*
           path: rides
       - run: |
-          mkdir public
-          cp site/index.html public/
+          cp -r site public
           for ride in rides/ride-*; do mv "$ride" "public/${ride#rides/ride-}"; done
+          mv public/newyork/live/* public/live/
+          rmdir public/newyork/live
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

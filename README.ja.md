@@ -61,6 +61,10 @@ street2ride.update({metres: 1234.5, kmh: 21.3})
 
 `clips.json`を直接読むこともできます。各映像の`track`は`[コース上のm, 映像内のm, 写真ID]`の並びです。映像は秒速4 mで進むので、再生速度は`時速 / 14.4`です。隣り合う映像は同じ写真を共有し、途切れずにつながります。
 
+## 実験: ブラウザでその場で描く
+
+`python -m street2ride.scene clip.json photos/ out/`は、映像の代わりに写真と動きのデータを書き出します。それを[`site/scene.mjs`](site/scene.mjs)がWebGL 2で描くので、ゆっくり走ってもコマ数が減りません。[動画と見比べる](https://stdll00.github.io/Street2Ride/live/?lang=ja)。形式は今後変わることがあります。
+
 ## 開発
 
 ```sh

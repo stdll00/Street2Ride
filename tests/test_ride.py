@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor as mapillary_pool
 import contextlib
+import gzip
 import io
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ import urllib.request
 
 import cv2 as cv
 
-from street2ride import cli, library, mapillary
+from street2ride import cli, library, mapillary, scene, select
 from street import drive, gpx, view
 
 
@@ -59,6 +60,22 @@ class WholeRide(unittest.TestCase):
             (work/'ride/mine.mp4').touch()
             run('export', route, work, '--reject', clip['key'])
             self.assertEqual([p.name for p in (work/'ride').glob('*.mp4')], ['mine.mp4'])
+
+
+class Scene(unittest.TestCase):
+    def test_a_clip_exports_everything_the_browser_needs(self):
+        with TemporaryDirectory() as folder:
+            photos, out = Path(folder)/'photos', Path(folder)/'scene'
+            run_ = [(3.*i, image) for i, image in enumerate(drive(photos, count=6))]
+            scene.export(select.manifest(run_, (288, 178)), photos, out)
+            info = json.loads((out/'scene.json').read_text())
+            self.assertEqual((info['frames'], info['ticks'][-1], len(info['track'])), (114, 113, 6))
+            self.assertEqual((info['author'], info['license']), ('synthetic', 'CC BY-SA 4.0'))
+            data = gzip.decompress((out/'scene.bin.gz').read_bytes())
+            w, h = info['field']
+            # Nine numbers a frame, flow and texture for five gaps, a join for six photos.
+            self.assertEqual(len(data), 114*36+w*h*(5*2+6*2+5))
+            self.assertEqual({p.stem for p in out.glob('*.webp')}, {p[2] for p in info['track']})
 
 
 class Commands(unittest.TestCase):
