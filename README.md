@@ -5,6 +5,8 @@
 
 Turn open street photos into smooth ride videos for any route.
 
+**[Try the demo: Hakodate, Tokyo and New York](https://stdll00.github.io/Street2Ride/)**
+
 Give Street2Ride a GPX file. It finds [Mapillary](https://www.mapillary.com/) photos along the way, works out how the camera was mounted, and renders the metres between the photos. The result is a set of videos indexed by distance, so an indoor bike or treadmill can play them at exactly the speed you ride.
 
 It uses classic computer vision, needs no GPU, and runs on a Raspberry Pi.
@@ -68,12 +70,12 @@ python -m unittest discover -v -s tests
 node --test tests/player.test.mjs
 ```
 
-The tests draw their own street, so they need no token. Every CI run publishes the package and a demo of that street as artifacts. The *Sample ride* workflow renders real photos. Start it by hand after adding the `MAPILLARY_ACCESS_TOKEN` secret.
+The tests draw their own street, so they need no token. Every CI run publishes the package and a demo of that street as artifacts. The *Demo site* workflow renders the routes in `examples` from real photos and publishes them with GitHub Pages. In a fork, add the `MAPILLARY_ACCESS_TOKEN` secret and select GitHub Actions as the Pages source.
 
 ## License
 
 The code is under the [MIT License](LICENSE).
 
-Mapillary photos are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so are the videos made from them. If you share a video, credit the photographers, link the license, and say that the pictures were changed. The player shows these credits. The example route is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL.
+Mapillary photos are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so are the videos made from them. If you share a video, credit the photographers, link the license, and say that the pictures were changed. The player shows these credits. The Hakodate and Tokyo example routes are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL.
 
 Street2Ride is not affiliated with Mapillary.

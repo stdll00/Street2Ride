@@ -1,0 +1,93 @@
+# Renders the example rides from Mapillary photos and publishes the demo site.
+# Needs the MAPILLARY_ACCESS_TOKEN secret and Pages with GitHub Actions as its source.
+name: Demo site
+
+on:
+  push:
+    branches: [master]
+    paths: ['street2ride/**', 'examples/**', 'site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  ride:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        city: [hakodate, tokyo, newyork]
+    env:
+      ROUTE: examples/${{ matrix.city }}.gpx
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Rendering takes minutes. Reuse a ride until its route or the renderer changes.
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: work/ride
+          key: ride-${{ matrix.city }}-${{ hashFiles(format('examples/{0}.gpx', matrix.city), 'street2ride/*.py') }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install .
+      - name: Find and download photos
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          MAPILLARY_ACCESS_TOKEN: ${{ secrets.MAPILLARY_ACCESS_TOKEN }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          street2ride scan "$ROUTE" work
+          street2ride fetch "$ROUTE" work
+      - name: Render
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          street2ride survey "$ROUTE" work
+          street2ride render "$ROUTE" work
+          street2ride export "$ROUTE" work
+          first=$(python -c "import json; c=json.load(open('work/ride/clips.json'))['clips']; print(max(c, key=lambda c: c['track'][-1][0]-c['track'][0][0])['key'])")
+          ffmpeg -v error -i "work/ride/$first.mp4" -frames:v 1 work/ride/poster.jpg
+      # The player may be newer than the cached videos.
+      - run: cp street2ride/player.html work/ride/index.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ride-${{ matrix.city }}
+          path: work/ride/
+          if-no-files-found: error
+
+  deploy:
+    needs: ride
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ride-*
+          path: rides
+      - run: |
+          mkdir public
+          cp site/index.html public/
+          for ride in rides/ride-*; do mv "$ride" "public/${ride#rides/ride-}"; done
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v5

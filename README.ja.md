@@ -4,6 +4,8 @@
 
 公開されている街の写真から、好きなコースのなめらかな走行映像を作ります。
 
+**[デモを見る（函館・東京・ニューヨーク）](https://stdll00.github.io/Street2Ride/?lang=ja)**
+
 GPXファイルを渡すと、コース沿いの[Mapillary](https://www.mapillary.com/)の写真を探し、カメラの向きを推定して、写真と写真の間の動きを作ります。できた映像は「コース上の何m地点か」で管理されるので、室内バイクやランニングマシンの速さにぴったり合わせて再生できます。
 
 GPUは不要で、Raspberry Piでも動きます。
@@ -67,12 +69,12 @@ python -m unittest discover -v -s tests
 node --test tests/player.test.mjs
 ```
 
-テストは自分で描いた街並みを使うので、トークンは不要です。CIは毎回、パッケージとその街並みの見本映像をartifactとして保存します。実際の写真を使う見本は、`MAPILLARY_ACCESS_TOKEN`をsecretに登録し、「Sample ride」を手動で実行すると作れます。
+テストは自分で描いた街並みを使うので、トークンは不要です。CIは毎回、パッケージとその街並みの見本映像をartifactとして保存します。「Demo site」は、`examples`のコースを実際の写真から映像にして、GitHub Pagesで公開します。フォークで使うときは、`MAPILLARY_ACCESS_TOKEN`をsecretに登録し、PagesのSourceを「GitHub Actions」にしてください。
 
 ## ライセンス
 
 コードは[MIT License](LICENSE)です。
 
-Mapillaryの写真は[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ja)で、そこから作った映像も同じ条件になります。映像を公開するときは、撮影者名とライセンスへのリンクを示し、加工したことを明記してください。付属のプレーヤーには撮影者名とライセンスが表示されます。見本のコースは © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）です。
+Mapillaryの写真は[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ja)で、そこから作った映像も同じ条件になります。映像を公開するときは、撮影者名とライセンスへのリンクを示し、加工したことを明記してください。付属のプレーヤーには撮影者名とライセンスが表示されます。函館と東京の見本コースは © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）です。
 
 Street2RideはMapillaryの公式ツールではありません。

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street2Ride: ride any street from open photos</title>
+<meta name="description" content="Turn open street photos into smooth ride videos for any route.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1824;color:#edf7ff;font:17px/1.6 system-ui,sans-serif}
+main,header,footer{max-width:1120px;margin:auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:1em;padding-top:16px}
+header strong{font-size:20px}
+nav{display:flex;gap:16px;align-items:center}
+a{color:#77eed0}
+button{min-height:40px;padding:0 14px;border:1px solid #37596b;border-radius:8px;background:none;color:inherit;font:inherit;font-size:15px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.2;margin:48px 0 12px;max-width:18em;text-wrap:balance;word-break:auto-phrase}
+h1+p{margin:0 0 32px;max-width:40em;color:#b9d2df}
+h2{margin:56px 0 12px;font-size:24px}
+#rides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.ride a.open{display:block;color:inherit;text-decoration:none}
+.ride video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#102837}
+.ride h3{margin:12px 0 0;font-size:20px}
+.ride .open:hover h3,.ride .open:focus-visible h3{text-decoration:underline}
+.ride p{margin:2px 0;color:#b9d2df}
+.ride small{color:#8fb0c1}
+.ride small a{color:inherit}
+pre{overflow-x:auto;padding:16px 18px;border-radius:10px;background:#102837;font-size:15px}
+footer{margin-top:56px;padding-top:18px;padding-bottom:40px;font-size:14px;color:#8fb0c1}
+html[lang=en] [data-l=ja],html[lang=ja] [data-l=en]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <strong>Street2Ride</strong>
+  <nav><a href="https://github.com/stdll00/Street2Ride">GitHub</a><button id="lang"></button></nav>
+</header>
+<main>
+  <h1><span data-l="en">Ride any street, made from open photos</span><span data-l="ja">公開写真から作った街を、走ろう</span></h1>
+  <p><span data-l="en">Street2Ride turns street photos along a route into smooth video. Choose a city, then change your speed as you ride.</span><span data-l="ja">Street2Rideは、コース沿いの写真をなめらかな走行映像にします。街を選んで、速さを変えながら走ってみてください。</span></p>
+  <div id="rides"></div>
+  <h2><span data-l="en">Make your own</span><span data-l="ja">自分のコースで作る</span></h2>
+  <p><span data-l="en">You need a GPX file and a free <a href="https://www.mapillary.com/dashboard/developers">Mapillary token</a>. No GPU required.</span><span data-l="ja">GPXファイルと無料の<a href="https://www.mapillary.com/dashboard/developers">Mapillaryのトークン</a>があれば作れます。GPUは不要です。</span></p>
+<pre><code>pip install git+https://github.com/stdll00/Street2Ride
+export MAPILLARY_ACCESS_TOKEN='MLY|...'
+street2ride make route.gpx work
+street2ride view route.gpx work</code></pre>
+  <p><span data-l="en">Photos must exist along the route, so some parts will be missing. The <a href="https://github.com/stdll00/Street2Ride#readme">README</a> explains the limits.</span><span data-l="ja">写真のない区間は映像になりません。詳しくは<a href="https://github.com/stdll00/Street2Ride/blob/master/README.ja.md">README</a>をご覧ください。</span></p>
+</main>
+<footer>
+  <span data-l="en">Videos are made from Mapillary photos, changed by Street2Ride, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Photographers are named with each ride. The Hakodate and Tokyo routes are © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Not affiliated with Mapillary.</span>
+  <span data-l="ja">映像はMapillaryの写真をStreet2Rideで加工したもので、<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>で公開しています。撮影者名は各映像に表示しています。函館と東京のコースは © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。Mapillaryの公式サイトではありません。</span>
+</footer>
+<script>
+'use strict';
+const cities=[
+  {id:'hakodate',en:['Hakodate','Red brick warehouses by the harbour'],ja:['函館','港の赤レンガ倉庫']},
+  {id:'tokyo',en:['Tokyo','Marunouchi, next to Tokyo Station'],ja:['東京','東京駅そばの丸の内']},
+  {id:'newyork',en:['New York','Sixth Avenue to Central Park'],ja:['ニューヨーク','6番街をセントラルパークへ']}];
+const root=document.documentElement, still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const node=(tag,props={},...children)=>{const e=Object.assign(document.createElement(tag),props);e.append(...children);return e};
+const both=(en,ja)=>[['en',en],['ja',ja]].map(([l,text])=>{const s=node('span',{textContent:text});s.dataset.l=l;return s});
+const length=clips=>clips.reduce((sum,c)=>sum+c.track[c.track.length-1][0]-c.track[0][0],0);
+function language(lang){
+  root.lang=lang;
+  document.getElementById('lang').textContent=lang==='ja'?'English':'日本語';
+  for(const a of document.querySelectorAll('a.open'))a.href=a.dataset.to+'?lang='+lang;
+}
+document.getElementById('lang').onclick=()=>language(root.lang==='ja'?'en':'ja');
+for(const city of cities){
+  const film=node('video',{muted:true,loop:true,playsInline:true,autoplay:!still,preload:'metadata',poster:city.id+'/poster.jpg'});
+  const note=node('p'), credit=node('small');
+  const open=node('a',{className:'open'},film,node('h3',{},...both(city.en[0],city.ja[0])));
+  open.dataset.to=city.id+'/';
+  document.getElementById('rides').append(node('div',{className:'ride'},open,note,credit));
+  note.append(...both(city.en[1],city.ja[1]));
+  fetch(city.id+'/clips.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(({clips})=>{
+    if(!clips.length)throw Error('empty');
+    film.src=city.id+'/'+clips.reduce((a,b)=>length([b])>length([a])?b:a).key+'.mp4';
+    const m=Math.round(length(clips));
+    note.replaceChildren(...both(`${city.en[1]}, ${m}\u00a0m`,`${city.ja[1]}　${m}\u00a0m`));
+    credit.append('Mapillary © ');
+    [...new Set(clips.map(c=>c.author))].forEach((name,i)=>credit.append(i?', ':'',
+      node('a',{textContent:name,href:'https://www.mapillary.com/app/user/'+encodeURIComponent(name)})));
+  }).catch(()=>note.replaceChildren(...both('This ride is not available right now.','この映像は今は表示できません。')));
+}
+language(/^ja\b/.test(new URLSearchParams(location.search).get('lang')||navigator.language)?'ja':'en');
+</script>
+</body>
+</html>

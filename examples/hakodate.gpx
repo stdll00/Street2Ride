@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Street2Ride" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata><name>Hakodate red brick warehouses</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>
+  <metadata><name>Red brick warehouses, Hakodate</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>
   <trk><trkseg>
     <trkpt lat="41.767885" lon="140.718418"/>
     <trkpt lat="41.767858" lon="140.718370"/>
@@ -61,5 +61,55 @@
     <trkpt lat="41.766430" lon="140.715667"/>
     <trkpt lat="41.766405" lon="140.715616"/>
     <trkpt lat="41.766380" lon="140.715566"/>
+    <trkpt lat="41.766356" lon="140.715515"/>
+    <trkpt lat="41.766331" lon="140.715465"/>
+    <trkpt lat="41.766307" lon="140.715414"/>
+    <trkpt lat="41.766282" lon="140.715364"/>
+    <trkpt lat="41.766258" lon="140.715313"/>
+    <trkpt lat="41.766232" lon="140.715263"/>
+    <trkpt lat="41.766207" lon="140.715213"/>
+    <trkpt lat="41.766182" lon="140.715164"/>
+    <trkpt lat="41.766157" lon="140.715114"/>
+    <trkpt lat="41.766132" lon="140.715064"/>
+    <trkpt lat="41.766108" lon="140.715012"/>
+    <trkpt lat="41.766087" lon="140.714959"/>
+    <trkpt lat="41.766066" lon="140.714906"/>
+    <trkpt lat="41.766060" lon="140.714860"/>
+    <trkpt lat="41.766101" lon="140.714834"/>
+    <trkpt lat="41.766142" lon="140.714809"/>
+    <trkpt lat="41.766183" lon="140.714784"/>
+    <trkpt lat="41.766223" lon="140.714758"/>
+    <trkpt lat="41.766264" lon="140.714733"/>
+    <trkpt lat="41.766305" lon="140.714708"/>
+    <trkpt lat="41.766346" lon="140.714682"/>
+    <trkpt lat="41.766387" lon="140.714657"/>
+    <trkpt lat="41.766427" lon="140.714630"/>
+    <trkpt lat="41.766465" lon="140.714598"/>
+    <trkpt lat="41.766503" lon="140.714566"/>
+    <trkpt lat="41.766535" lon="140.714525"/>
+    <trkpt lat="41.766563" lon="140.714478"/>
+    <trkpt lat="41.766592" lon="140.714432"/>
+    <trkpt lat="41.766620" lon="140.714385"/>
+    <trkpt lat="41.766649" lon="140.714339"/>
+    <trkpt lat="41.766678" lon="140.714292"/>
+    <trkpt lat="41.766706" lon="140.714246"/>
+    <trkpt lat="41.766735" lon="140.714199"/>
+    <trkpt lat="41.766764" lon="140.714153"/>
+    <trkpt lat="41.766792" lon="140.714106"/>
+    <trkpt lat="41.766821" lon="140.714060"/>
+    <trkpt lat="41.766850" lon="140.714013"/>
+    <trkpt lat="41.766878" lon="140.713967"/>
+    <trkpt lat="41.766907" lon="140.713921"/>
+    <trkpt lat="41.766936" lon="140.713874"/>
+    <trkpt lat="41.766965" lon="140.713828"/>
+    <trkpt lat="41.766994" lon="140.713782"/>
+    <trkpt lat="41.767023" lon="140.713736"/>
+    <trkpt lat="41.767052" lon="140.713690"/>
+    <trkpt lat="41.767081" lon="140.713645"/>
+    <trkpt lat="41.767111" lon="140.713599"/>
+    <trkpt lat="41.767140" lon="140.713553"/>
+    <trkpt lat="41.767169" lon="140.713507"/>
+    <trkpt lat="41.767186" lon="140.713462"/>
+    <trkpt lat="41.767151" lon="140.713423"/>
   </trkseg></trk>
 </gpx>
